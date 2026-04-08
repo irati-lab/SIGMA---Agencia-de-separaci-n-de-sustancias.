@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>S.I.G.M.A. - Operación: separación táctica</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400..700&family=Special+Elite&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        typewriter: ['"Special Elite"', 'monospace'],
+                        hand: ['"Caveat"', 'cursive'],
+                    },
+                    colors: {
+                        forensic: {
+                            board: '#2b2a26',
+                            paper: '#f4ecd8',
+                            paperDark: '#e3d6b1',
+                            ink: '#1a1a1a',
+                            stamp: '#9e1b1b',
+                            manila: '#d9b36c',
+                            manilaDark: '#b8924b',
+                            tape: 'rgba(235, 225, 190, 0.7)'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            /* Textura de corcho u oscuridad de mesa */
+            background-color: #2b2a26;
+            background-image: url("data:image/svg+xml,%3Csvg width='100' height='100' viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100' height='100' filter='url(%23noise)' opacity='0.08'/%3E%3C/svg%3E");
+            color: #1a1a1a;
+            overflow-x: hidden;
+        }
+
+        /* Elementos de papel */
+        .paper {
+            background-color: #f4ecd8;
+            background-image: url("data:image/svg+xml,%3Csvg width='100' height='100' viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.1' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100' height='100' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+            box-shadow: 2px 4px 10px rgba(0,0,0,0.3);
+            position: relative;
+        }
+
+        /* Cinta adhesiva (Masking tape) */
+        .tape {
+            position: absolute;
+            background-color: rgba(235, 225, 190, 0.8);
+            box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+            backdrop-filter: blur(2px);
+            z-index: 10;
+        }
+        .tape-top {
+            width: 120px;
+            height: 35px;
+            top: -15px;
+            left: 50%;
+            transform: translateX(-50%) rotate(-2deg);
+        }
+        .tape-corner {
+            width: 80px;
+            height: 25px;
+            top: -10px;
+            left: -20px;
+            transform: rotate(-45deg);
+        }
+
+        /* Chinchetas */
+        .pin {
+            position: absolute;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, #ff5e5e, #8b0000);
+            box-shadow: 2px 4px 5px rgba(0,0,0,0.5), inset -2px -2px 4px rgba(0,0,0,0.3);
+            z-index: 10;
+            top: 15px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+        .pin::after {
+            content: '';
+            position: absolute;
+            top: 20%;
+            left: 20%;
+            width: 4px;
+            height: 4px;
+            background: rgba(255,255,255,0.6);
+            border-radius: 50%;
+        }
+
+        /* Sello rojo */
+        .stamp {
+            color: #ef4444;
+            border: 4px solid #ef4444;
+            padding: 4px 8px;
+            border-radius: 6px;
+            display: inline-block;
+            font-weight: bold;
+            opacity: 0.8;
+            mask-image: url("data:image/svg+xml,%3Csvg width='100%25' height='100%25' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.5' numOctaves='3'/%3E%3CfeColorMatrix values='1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 5 -2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E");
+            -webkit-mask-image: url("data:image/svg+xml,%3Csvg width='100%25' height='100%25' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.5' numOctaves='3'/%3E%3CfeColorMatrix values='1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 5 -2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E");
+        }
+
+        /* Fotos tipo Polaroid */
+        .polaroid {
+            background: white;
+            padding: 10px 10px 30px 10px;
+            box-shadow: 2px 4px 8px rgba(0,0,0,0.4);
+            position: relative;
+            transform: rotate(random(-3deg, 3deg));
+        }
+
+        /* Post-it */
+        .post-it {
+            background-color: #fcfc88;
+            box-shadow: 2px 4px 6px rgba(0,0,0,0.2);
+            position: relative;
+            transform: rotate(2deg);
+        }
+        .post-it::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            right: 0;
+            border-width: 10px;
+            border-style: solid;
+            border-color: rgba(0,0,0,0.1) white white rgba(0,0,0,0.1);
+        }
+
+        /* Tabs and Navigation */
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.4s ease-out forwards;
+        }
+        .tab-content.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Envelope animation */
+        .envelope-card {
+            background-color: #d9b36c;
+            border: 2px solid #b8924b;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.1), 3px 5px 10px rgba(0,0,0,0.4);
+            transition: transform 0.3s ease;
+        }
+        .envelope-card:hover {
+            transform: translateY(-5px) scale(1.02);
+        }
+        .envelope-content {
+            display: none;
+        }
+        .envelope-card.opened .envelope-content {
+            display: block;
+            animation: fadeIn 0.5s ease-out;
+            background-color: #f4ecd8;
+            margin: 10px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.2);
+        }
+        .envelope-card.opened .envelope-cover {
+            display: none;
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 10px; }
+        ::-webkit-scrollbar-track { background: #2b2a26; }
+        ::-webkit-scrollbar-thumb { background: #555; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #888; }
+    </style>
+</head>
+<body class="font-typewriter antialiased min-h-screen flex flex-col selection:bg-yellow-300 selection:text-black">
+
+    <!-- Header / Navbar (Carpetas) -->
+    <header class="pt-6 pb-2 px-4 z-40 relative">
+        <div class="max-w-6xl mx-auto">
+            <div class="flex items-center gap-4 mb-6 ml-4">
+                <div class="stamp text-2xl transform -rotate-6">S.I.G.M.A.</div>
+                <div>
+                    <h1 class="font-hand text-2xl text-white">Operación: separación táctica</h1>
+                    <p class="text-sm text-gray-400 font-typewriter">Sistema de Inteligencia Gubernamental de Materia Avanzada</p>
+                    <p class="text-xs text-gray-500 font-typewriter mt-1">Expediente central - no destruir</p>
+                </div>
+            </div>
+            
+            <nav class="flex flex-wrap gap-1 font-typewriter text-sm font-bold pl-2">
+                <!-- Pestañas simulando recortes de carpetas -->
+                <button onclick="switchTab('inicio')" id="nav-inicio" class="nav-btn active px-4 py-3 bg-forensic-paper text-forensic-ink rounded-t-lg border-t border-l border-r border-gray-400 transform translate-y-1 hover:-translate-y-1 transition-transform relative z-20">
+                    <i class="ph ph-file-text align-middle mr-1"></i> INFORME INICIAL
+                </button>
+                <button onclick="switchTab('laboratorio')" id="nav-laboratorio" class="nav-btn px-4 py-3 bg-[#a39a83] text-gray-800 rounded-t-lg border-t border-l border-r border-gray-600 transform translate-y-1 hover:-translate-y-1 transition-transform relative z-10">
+                    <i class="ph ph-flask align-middle mr-1"></i> FICHAS LAB
+                </button>
+                <button onclick="switchTab('misiones')" id="nav-misiones" class="nav-btn px-4 py-3 bg-[#a39a83] text-gray-800 rounded-t-lg border-t border-l border-r border-gray-600 transform translate-y-1 hover:-translate-y-1 transition-transform relative z-10">
+                    <i class="ph ph-folder-lock align-middle mr-1"></i> EXPEDIENTES
+                </button>
+                <button onclick="switchTab('entregables')" id="nav-entregables" class="nav-btn px-4 py-3 bg-[#a39a83] text-gray-800 rounded-t-lg border-t border-l border-r border-gray-600 transform translate-y-1 hover:-translate-y-1 transition-transform relative z-10">
+                    <i class="ph ph-paperclip align-middle mr-1"></i> ENTREGABLES
+                </button>
+                <button onclick="switchTab('evaluacion')" id="nav-evaluacion" class="nav-btn px-4 py-3 bg-[#a39a83] text-gray-800 rounded-t-lg border-t border-l border-r border-gray-600 transform translate-y-1 hover:-translate-y-1 transition-transform relative z-10">
+                    <i class="ph ph-list-checks align-middle mr-1"></i> EVALUACIÓN
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Main Content Area (El Tablero) -->
+    <main class="flex-grow max-w-6xl mx-auto w-full px-4 py-4 relative z-10">
+        
+        <!-- PÁGINA 1: INICIO -->
+        <section id="tab-inicio" class="tab-content active">
+            <div class="paper p-8 md:p-12 rounded shadow-2xl max-w-4xl mx-auto transform rotate-1">
+                <div class="tape tape-top"></div>
+                
+                <div class="flex justify-between items-start mb-8 border-b-2 border-gray-400 pb-4">
+                    <div>
+                        <p class="text-sm font-bold">DE: DIRECCIÓN CENTRAL S.I.G.M.A.</p>
+                        <p class="text-sm font-bold">PARA: AGENTES DE SEPARACIÓN TÁCTICA</p>
+                        <p class="text-sm">FECHA: <script>document.write(new Date().toLocaleDateString());</script></p>
+                    </div>
+                    <div class="stamp text-xl transform rotate-12">TOP SECRET</div>
+                </div>
+                
+                <div class="space-y-6 text-lg leading-relaxed text-forensic-ink">
+                    <p class="font-bold text-xl uppercase underline decoration-2 underline-offset-4">Aviso de máxima prioridad</p>
+                    
+                    <p>Bienvenido/a, agente de separación táctica.</p>
+                    
+                    <p>
+                        Te hemos convocado a la base porque nos enfrentamos a cuatro crisis simultáneas en diferentes partes del globo. Diferentes agentes contaminantes, materiales químicos y sustancias vitales se han mezclado en escenarios críticos. Si no logramos separarlas a tiempo, las consecuencias serán catastróficas a nivel humano o medioambiental.
+                    </p>
+                    
+                    <div class="p-6 border-2 border-dashed border-gray-500 bg-black/5 transform -rotate-1 my-8">
+                        <div class="tape tape-corner"></div>
+                        <h3 class="font-hand text-3xl font-bold mb-2 text-red-800">TU MISIÓN:</h3>
+                        <p>
+                            Tu equipo y tú se encargarán de uno de los expedientes clasificados. Tendréis que investigar la naturaleza de las mezclas, diseñar un protocolo científico infalible de separación y presentar vuestro plan estratégico al Alto Mando.
+                        </p>
+                    </div>
+
+                    <p>
+                        Revisa nuestras notas en las <strong class="font-bold">Fichas de Laboratorio</strong>, descubre tu misión en los <strong class="font-bold">Expedientes</strong>, selecciona el formato en los <strong class="font-bold">Entregables</strong> y repasa los criterios de <strong class="font-bold">Evaluación</strong>.
+                    </p>
+                    
+                    <p class="italic">El tiempo corre. No nos fallen.</p>
+
+                    <div class="mt-12 flex justify-center">
+                        <button onclick="switchTab('laboratorio')" class="px-6 py-3 border-2 border-forensic-ink font-bold hover:bg-forensic-ink hover:text-white transition-colors transform rotate-2">
+                            [ FIRMAR Y ACCEDER AL LABORATORIO ]
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- PÁGINA 2: ARCHIVOS LAB -->
+        <section id="tab-laboratorio" class="tab-content">
+            <div class="mb-10 text-center">
+                <h2 class="font-hand text-5xl text-white transform -rotate-2 inline-block">Notas de laboratorio</h2>
+                <p class="text-gray-300 mt-2 font-typewriter">MÉTODOS DE SEPARACIÓN. ESTUDIO OBLIGATORIO.</p>
+            </div>
+
+            <!-- Fichas colgadas en el corcho -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8 px-4">
+                
+                <!-- Método 1 -->
+                <div class="paper p-6 transform -rotate-2 hover:rotate-0 transition-transform">
+                    <div class="pin"></div>
+                    <div class="flex items-center gap-3 mb-4 border-b border-gray-300 pb-2 mt-4">
+                        <i class="ph ph-funnel text-3xl text-gray-700"></i>
+                        <h3 class="text-2xl font-bold">Filtración</h3>
+                    </div>
+                    <p class="mb-2"><strong class="bg-yellow-200">Objetivo:</strong> Separar un sólido insoluble de un líquido.</p>
+                    <p class="text-sm leading-relaxed mb-4">
+                        <strong>Mecanismo:</strong> Se utiliza una barrera física porosa (filtro). El líquido (filtrado) tiene el tamaño molecular suficiente para pasar a través de los poros, mientras que el sólido (residuo) queda atrapado en la superficie.
+                    </p>
+                    <p class="font-hand text-xl text-blue-800">Ejemplo: Arena y agua. (¡Cuidado no romper el papel de filtro!)</p>
+                </div>
+
+                <!-- Método 2 -->
+                <div class="paper p-6 transform rotate-1 hover:rotate-0 transition-transform">
+                    <div class="pin"></div>
+                    <div class="flex items-center gap-3 mb-4 border-b border-gray-300 pb-2 mt-4">
+                        <i class="ph ph-hourglass text-3xl text-gray-700"></i>
+                        <h3 class="text-2xl font-bold">Decantación</h3>
+                    </div>
+                    <p class="mb-2"><strong class="bg-yellow-200">Objetivo:</strong> Separar dos líquidos inmiscibles o un sólido muy denso de un líquido.</p>
+                    <p class="text-sm leading-relaxed mb-4">
+                        <strong>Mecanismo:</strong> Se basa exclusivamente en la diferencia de densidades. Se deja reposar la mezcla en un embudo de decantación hasta que la sustancia más densa se deposita en el fondo por acción de la gravedad.
+                    </p>
+                    <p class="font-hand text-xl text-blue-800">Ejemplo: Agua y aceite. Paciencia...</p>
+                </div>
+
+                <!-- Método 3 -->
+                <div class="paper p-6 transform rotate-2 hover:rotate-0 transition-transform">
+                    <div class="tape tape-top"></div>
+                    <div class="flex items-center gap-3 mb-4 border-b border-gray-300 pb-2 mt-4">
+                        <i class="ph ph-magnet text-3xl text-gray-700"></i>
+                        <h3 class="text-2xl font-bold">Separación magnética</h3>
+                    </div>
+                    <p class="mb-2"><strong class="bg-yellow-200">Objetivo:</strong> Extraer metales ferromagnéticos de una mezcla.</p>
+                    <p class="text-sm leading-relaxed mb-4">
+                        <strong>Mecanismo:</strong> Un campo magnético (imán) atrae específicamente las partículas metálicas con propiedades ferromagnéticas (hierro, níquel, cobalto), separándolas físicamente del resto de componentes inertes al magnetismo.
+                    </p>
+                    <p class="font-hand text-xl text-blue-800">Ej: Limaduras de hierro y arena. Buscar imán en el cajón 3.</p>
+                </div>
+
+                <!-- Método 4 -->
+                <div class="paper p-6 transform -rotate-1 hover:rotate-0 transition-transform">
+                    <div class="pin"></div>
+                    <div class="flex items-center gap-3 mb-4 border-b border-gray-300 pb-2 mt-4">
+                        <i class="ph ph-sun-dim text-3xl text-gray-700"></i>
+                        <h3 class="text-2xl font-bold">Evaporación / Cristalización</h3>
+                    </div>
+                    <p class="mb-2"><strong class="bg-yellow-200">Objetivo:</strong> Recuperar un sólido disuelto en un líquido.</p>
+                    <p class="text-sm leading-relaxed mb-4">
+                        <strong>Mecanismo:</strong> Se suministra energía térmica (calor). El componente líquido incrementa su temperatura hasta alcanzar su punto de ebullición y cambiar a gaseoso. El sólido precipita y cristaliza.
+                    </p>
+                    <p class="font-hand text-xl text-blue-800">Ej: Sal disuelta en agua. Usar mechero Bunsen.</p>
+                </div>
+
+                 <!-- Método 5 -->
+                 <div class="paper p-6 transform md:col-span-2 mx-auto w-full md:w-3/4 rotate-1 hover:rotate-0 transition-transform">
+                    <div class="tape tape-top"></div>
+                    <div class="flex items-center gap-3 mb-4 border-b border-gray-300 pb-2 mt-4">
+                        <i class="ph ph-thermometer text-3xl text-gray-700"></i>
+                        <h3 class="text-2xl font-bold">Destilación</h3>
+                    </div>
+                    <p class="mb-2"><strong class="bg-yellow-200">Objetivo:</strong> Separar líquidos miscibles o recuperar un líquido puro.</p>
+                    <p class="text-sm leading-relaxed mb-4">
+                        <strong>Mecanismo:</strong> Aprovecha los diferentes puntos de ebullición. Se calienta la mezcla. La sustancia con menor punto se vaporiza primero, viaja por un tubo refrigerante (condensador) y vuelve a estado líquido recolectándose pura.
+                    </p>
+                    <p class="font-hand text-xl text-blue-800">Ej: Agua y alcohol. Montaje complejo, ¡revisar mangueras de agua!</p>
+                </div>
+            </div>
+            
+            <div class="mt-12 flex justify-center">
+                <button onclick="switchTab('misiones')" class="font-hand text-2xl text-white border-b-2 border-white hover:text-yellow-300 hover:border-yellow-300 transition-colors transform rotate-2">
+                    Ir a la caja fuerte de expedientes ->
+                </button>
+            </div>
+        </section>
+
+        <!-- PÁGINA 3: MISIONES (SOBRES) -->
+        <section id="tab-misiones" class="tab-content">
+            <div class="mb-8 text-center max-w-2xl mx-auto">
+                <h2 class="font-hand text-5xl text-white transform rotate-1 inline-block bg-red-900 px-4 py-1 shadow-lg">
+                    Caja fuerte: expedientes
+                </h2>
+                <p class="text-gray-300 mt-4 font-typewriter">
+                    ATENCIÓN. Cada escuadrón debe seleccionar y abrir <strong>UN SOLO SOBRE MANILA</strong>.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-10 max-w-5xl mx-auto p-4">
+                
+                <!-- Sobre 1 -->
+                <div class="envelope-card rounded cursor-pointer min-h-[300px] relative" onclick="openEnvelope(this, 1)">
+                    <!-- Portada del sobre -->
+                    <div class="envelope-cover absolute inset-0 flex flex-col items-center justify-center p-6 text-center z-10">
+                        <div class="stamp text-2xl mb-4 transform -rotate-12">CONFIDENCIAL</div>
+                        <h3 class="text-3xl font-bold text-gray-800 font-typewriter">EXPEDIENTE 01</h3>
+                        <p class="font-hand text-xl text-gray-700 mt-4">Tirar del hilo rojo para abrir</p>
+                        <!-- Simulación hilo -->
+                        <div class="absolute right-0 top-1/2 w-8 h-8 rounded-full border-4 border-red-800 shadow bg-red-700"></div>
+                        <div class="absolute right-8 top-1/2 w-16 h-1 bg-red-800 transform rotate-12 origin-left"></div>
+                    </div>
+                    
+                    <!-- Contenido interior -->
+                    <div class="envelope-content p-6 h-[calc(100%-20px)] border border-gray-300">
+                        <div class="stamp text-sm float-right transform rotate-12">REF: NÁUFRAGOS</div>
+                        <h3 class="text-2xl font-bold underline mb-4">Misión: supervivencia</h3>
+                        
+                        <h4 class="font-bold mt-4">El escenario:</h4>
+                        <p class="text-sm">Un vuelo transoceánico ha amartizado cerca de una isla desierta. Los supervivientes están deshidratados. La única fuente líquida disponible es agua de mar mezclada con abundante arena y lodo de la orilla.</p>
+                        
+                        <h4 class="font-bold mt-4">La mezcla a separar:</h4>
+                        <ul class="list-disc pl-5 text-sm font-hand text-blue-900 text-lg">
+                            <li>Agua (H₂O)</li>
+                            <li>Sal disuelta (NaCl)</li>
+                            <li>Arena y barro (mezcla sólida)</li>
+                        </ul>
+
+                        <div class="mt-6 border-t-2 border-dashed border-gray-400 pt-2">
+                            <h4 class="font-bold">Objetivo de extracción:</h4>
+                            <p class="text-sm bg-yellow-200 inline">Obtener agua dulce, completamente limpia y potable.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Sobre 2 -->
+                <div class="envelope-card rounded cursor-pointer min-h-[300px] relative" onclick="openEnvelope(this, 2)">
+                    <div class="envelope-cover absolute inset-0 flex flex-col items-center justify-center p-6 text-center z-10">
+                        <div class="stamp text-2xl mb-4 transform rotate-6">EVIDENCIA</div>
+                        <h3 class="text-3xl font-bold text-gray-800 font-typewriter">EXPEDIENTE 02</h3>
+                        <p class="font-hand text-xl text-gray-700 mt-4">Cadena de custodia</p>
+                        <div class="absolute right-0 top-1/2 w-8 h-8 rounded-full border-4 border-red-800 shadow bg-red-700"></div>
+                        <div class="absolute right-8 top-1/2 w-16 h-1 bg-red-800 transform -rotate-6 origin-left"></div>
+                    </div>
+                    
+                    <div class="envelope-content p-6 h-[calc(100%-20px)] border border-gray-300">
+                        <div class="stamp text-sm float-right transform -rotate-12">REF: CASO 404</div>
+                        <h3 class="text-2xl font-bold underline mb-4">Misión: forense CSI</h3>
+                        
+                        <h4 class="font-bold mt-4">El escenario:</h4>
+                        <p class="text-sm">Robo industrial. El sospechoso niega haber estado allí. Criminalística ha raspado la suela de sus botas y ha obtenido una muestra sólida y seca.</p>
+                        
+                        <h4 class="font-bold mt-4">La mezcla a separar:</h4>
+                        <ul class="list-disc pl-5 text-sm font-hand text-blue-900 text-lg">
+                            <li>Tierra/Arena común (insoluble).</li>
+                            <li>Sal gema (usada en nieve, soluble).</li>
+                            <li>Limaduras de hierro (de la fábrica).</li>
+                        </ul>
+
+                        <div class="mt-6 border-t-2 border-dashed border-gray-400 pt-2">
+                            <h4 class="font-bold">Objetivo de extracción:</h4>
+                            <p class="text-sm bg-yellow-200 inline">Separar los tres componentes puros para el espectrómetro.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Sobre 3 -->
+                <div class="envelope-card rounded cursor-pointer min-h-[300px] relative" onclick="openEnvelope(this, 3)">
+                    <div class="envelope-cover absolute inset-0 flex flex-col items-center justify-center p-6 text-center z-10">
+                        <div class="stamp text-2xl mb-4 transform -rotate-3">URGENTE</div>
+                        <h3 class="text-3xl font-bold text-gray-800 font-typewriter">EXPEDIENTE 03</h3>
+                        <p class="font-hand text-xl text-gray-700 mt-4">Riesgo Biológico</p>
+                        <div class="absolute right-0 top-1/2 w-8 h-8 rounded-full border-4 border-red-800 shadow bg-red-700"></div>
+                        <div class="absolute right-8 top-1/2 w-16 h-1 bg-red-800 transform rotate-12 origin-left"></div>
+                    </div>
+                    
+                    <div class="envelope-content p-6 h-[calc(100%-20px)] border border-gray-300">
+                        <div class="stamp text-sm float-right transform rotate-12">REF: VERTIDO ZERO</div>
+                        <h3 class="text-2xl font-bold underline mb-4">Misión: ecológica</h3>
+                        
+                        <h4 class="font-bold mt-4">El escenario:</h4>
+                        <p class="text-sm">Un camión cisterna ha volcado cerca de una reserva acuífera natural. Plásticos triturados han caído sobre un derrame de combustible.</p>
+                        
+                        <h4 class="font-bold mt-4">La mezcla a separar:</h4>
+                        <ul class="list-disc pl-5 text-sm font-hand text-blue-900 text-lg">
+                            <li>Agua dulce del lago.</li>
+                            <li>Aceite de motor (inmiscible, menos denso).</li>
+                            <li>Microplásticos (sólidos flotantes).</li>
+                        </ul>
+
+                        <div class="mt-6 border-t-2 border-dashed border-gray-400 pt-2">
+                            <h4 class="font-bold">Objetivo de extracción:</h4>
+                            <p class="text-sm bg-yellow-200 inline">Separar plástico, extraer aceite tóxico y devolver agua limpia.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Sobre 4 -->
+                <div class="envelope-card rounded cursor-pointer min-h-[300px] relative" onclick="openEnvelope(this, 4)">
+                    <div class="envelope-cover absolute inset-0 flex flex-col items-center justify-center p-6 text-center z-10">
+                        <div class="stamp text-2xl mb-4 transform rotate-12">PELIGRO</div>
+                        <h3 class="text-3xl font-bold text-gray-800 font-typewriter">EXPEDIENTE 04</h3>
+                        <p class="font-hand text-xl text-gray-700 mt-4">Manejar con guantes</p>
+                        <div class="absolute right-0 top-1/2 w-8 h-8 rounded-full border-4 border-red-800 shadow bg-red-700"></div>
+                        <div class="absolute right-8 top-1/2 w-16 h-1 bg-red-800 transform -rotate-12 origin-left"></div>
+                    </div>
+                    
+                    <div class="envelope-content p-6 h-[calc(100%-20px)] border border-gray-300">
+                        <div class="stamp text-sm float-right transform -rotate-6">REF: ANTÍDOTO</div>
+                        <h3 class="text-2xl font-bold underline mb-4">Misión: alquimia médica</h3>
+                        
+                        <h4 class="font-bold mt-4">El escenario:</h4>
+                        <p class="text-sm">El único lote curativo del país se ha mezclado accidentalmente con agua y alcohol en el laboratorio, creando una disolución homogénea.</p>
+                        
+                        <h4 class="font-bold mt-4">La mezcla a separar:</h4>
+                        <ul class="list-disc pl-5 text-sm font-hand text-blue-900 text-lg">
+                            <li>Agua (P. Eb: 100ºC).</li>
+                            <li>Alcohol etílico (P. Eb: 78ºC).</li>
+                            <li>Principio activo sólido (Polvo rojo disuelto).</li>
+                        </ul>
+
+                        <div class="mt-6 border-t-2 border-dashed border-gray-400 pt-2">
+                            <h4 class="font-bold">Objetivo de extracción:</h4>
+                            <p class="text-sm bg-yellow-200 inline">Recuperar el alcohol puro por un lado y cristalizar el polvo medicinal intacto.</p>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+            
+            <div class="mt-12 text-center">
+                 <button onclick="switchTab('entregables')" class="font-hand text-3xl text-white hover:text-yellow-300 transition-colors transform -rotate-2">
+                    Ver cómo redactar el informe oficial...
+                </button>
+            </div>
+        </section>
+
+        <!-- PÁGINA 4: ENTREGABLES (DUA) -->
+        <section id="tab-entregables" class="tab-content">
+            <div class="mb-10 text-center">
+                <h2 class="font-hand text-5xl text-white transform rotate-2 inline-block">Protocolo de entrega</h2>
+                <p class="text-gray-300 mt-2 font-typewriter">Formatos aceptados por el departamento de inteligencia.</p>
+            </div>
+
+            <div class="paper p-8 max-w-5xl mx-auto transform -rotate-1 relative">
+                <div class="tape tape-top"></div>
+                <p class="font-bold text-lg mb-6 text-center border-b border-gray-400 pb-4">
+                    Seleccionen <span class="bg-red-800 text-white px-2 py-1">ÚNICAMENTE UNO</span> de los siguientes formatos:
+                </p>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                    
+                    <!-- Opción 1 -->
+                    <div class="relative bg-white border border-gray-300 p-6 shadow-sm transform rotate-1">
+                        <!-- Simular clip -->
+                        <div class="absolute -top-3 left-10 w-4 h-12 border-2 border-gray-400 rounded-full bg-transparent z-10"></div>
+                        <div class="absolute -top-1 left-11 w-2 h-10 border-2 border-gray-300 rounded-full bg-transparent z-10"></div>
+                        
+                        <h3 class="font-bold text-xl mb-3 border-b border-gray-200 pb-2">📼 Videodiario de misión</h3>
+                        <div class="space-y-3 text-sm">
+                            <p><strong>Formato:</strong> Archivo MP4 o enlace.</p>
+                            <p><strong>Duración:</strong> Máximo 3 min.</p>
+                            <p><strong>Directrices:</strong> Grabad un vídeo explicando los pasos. Podéis usar esquemas en pizarra, simulaciones caseras (sustituyendo sustancias peligrosas) o actuar como científicos.</p>
+                        </div>
+                    </div>
+
+                    <!-- Opción 2 -->
+                    <div class="relative bg-white border border-gray-300 p-6 shadow-sm transform -rotate-2">
+                        <div class="absolute -top-3 right-10 w-4 h-12 border-2 border-gray-400 rounded-full bg-transparent z-10"></div>
+                        <h3 class="font-bold text-xl mb-3 border-b border-gray-200 pb-2">🎙️ Registro de audio</h3>
+                        <div class="space-y-3 text-sm">
+                            <p><strong>Formato:</strong> Archivo MP3.</p>
+                            <p><strong>Duración:</strong> 3-4 minutos.</p>
+                            <p><strong>Directrices:</strong> Cread un archivo inmersivo. Podéis darle un tono dramático, grabación encontrada o programa de divulgación en radio. Incluid efectos sonoros.</p>
+                        </div>
+                    </div>
+
+                    <!-- Opción 3 -->
+                    <div class="relative bg-white border border-gray-300 p-6 shadow-sm transform rotate-2">
+                        <div class="absolute -top-3 left-1/2 w-4 h-12 border-2 border-gray-400 rounded-full bg-transparent z-10"></div>
+                        <h3 class="font-bold text-xl mb-3 border-b border-gray-200 pb-2">🗺️ Esquema visual</h3>
+                        <div class="space-y-3 text-sm">
+                            <p><strong>Formato:</strong> Enlace web interactivo o PDF (Canva).</p>
+                            <p><strong>Extensión:</strong> Una página/lienzo.</p>
+                            <p><strong>Directrices:</strong> Diseñad un diagrama de flujo industrial o infografía. Debe detallar la mezcla inicial, cada fase de separación, equipo utilizado y producto resultante.</p>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <div class="flex justify-center mt-12">
+                <button onclick="switchTab('evaluacion')" class="px-6 py-3 border-2 border-white text-white font-bold hover:bg-white hover:text-black transition-colors transform rotate-1">
+                    [ REVISAR CRITERIOS DE EVALUACIÓN ]
+                </button>
+            </div>
+        </section>
+
+        <!-- PÁGINA 5: EVALUACIÓN (RÚBRICA Y FORMULARIO) -->
+        <section id="tab-evaluacion" class="tab-content">
+            <div class="mb-8">
+                <h2 class="font-hand text-5xl text-white transform -rotate-1 inline-block">Criterios de evaluación</h2>
+            </div>
+
+            <div class="paper p-6 mb-8 transform rotate-1 text-sm md:text-base border-l-4 border-red-800">
+                <h3 class="font-bold text-lg mb-2">Arquitectura de calificación</h3>
+                <p class="mb-2">El Alto Mando no es el único que evalúa. Somos una red distribuida.</p>
+                <ul class="list-disc pl-5 font-hand text-xl text-blue-900">
+                    <li><strong>50%</strong> Evaluación técnica (Nota del Profesor).</li>
+                    <li><strong>40%</strong> Coevaluación (Media de las otras agencias).</li>
+                    <li><strong>10%</strong> Autoevaluación (Reflexión interna del equipo).</li>
+                </ul>
+            </div>
+
+            <!-- Tabla de Rúbrica simulando papel pautado/cuadriculado -->
+            <div class="bg-white p-4 md:p-8 rounded shadow-lg transform -rotate-1 relative overflow-x-auto" style="background-image: linear-gradient(#e5e5e5 1px, transparent 1px), linear-gradient(90deg, #e5e5e5 1px, transparent 1px); background-size: 20px 20px;">
+                <div class="tape tape-top"></div>
+                <h3 class="font-bold text-center text-xl mb-4 bg-white inline-block px-2">MATRIZ DE INSPECCIÓN OFICIAL</h3>
+                
+                <table class="w-full text-left bg-white/90 border-2 border-gray-800 text-sm">
+                    <thead class="border-b-2 border-gray-800">
+                        <tr>
+                            <th class="p-3 border-r-2 border-gray-800 w-1/5">CRITERIOS</th>
+                            <th class="p-3 border-r border-gray-400 text-center w-1/5">NIVEL 4 (Experto)</th>
+                            <th class="p-3 border-r border-gray-400 text-center w-1/5">NIVEL 3 (Competente)</th>
+                            <th class="p-3 border-r border-gray-400 text-center w-1/5">NIVEL 2 (Aprendiz)</th>
+                            <th class="p-3 text-center w-1/5 text-red-800">NIVEL 1 (Novato)</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-400">
+                        <tr>
+                            <td class="p-3 border-r-2 border-gray-800"><strong>1. Rigor científico</strong> <br><span class="text-xs text-gray-600">[30%]</span></td>
+                            <td class="p-3 border-r border-gray-400 text-xs">Identifica todos los componentes, elige métodos exactos en orden perfecto. Justifican impecable.</td>
+                            <td class="p-3 border-r border-gray-400 text-xs">Métodos correctos, fallo leve en orden o justificación incompleta.</td>
+                            <td class="p-3 border-r border-gray-400 text-xs">Falla al menos un método clave o error grave en el orden de ejecución.</td>
+                            <td class="p-3 text-xs text-red-800">Métodos sin sentido. Separación materialmente imposible.</td>
+                        </tr>
+                        <tr>
+                            <td class="p-3 border-r-2 border-gray-800"><strong>2. Vocabulario</strong> <br><span class="text-xs text-gray-600">[20%]</span></td>
+                            <td class="p-3 border-r border-gray-400 text-xs">100% términos técnicos exactos (filtrado, residuo, densidad) de forma natural.</td>
+                            <td class="p-3 border-r border-gray-400 text-xs">Usan bien los términos, pero en 1-2 ocasiones usan lenguaje coloquial.</td>
+                            <td class="p-3 border-r border-gray-400 text-xs">Errores conceptuales graves (confundir métodos) al usar vocabulario.</td>
+                            <td class="p-3 text-xs text-red-800">No utilizan vocabulario científico. Solo lenguaje coloquial.</td>
+                        </tr>
+                        <tr>
+                            <td class="p-3 border-r-2 border-gray-800"><strong>3. Producto DUA</strong> <br><span class="text-xs text-gray-600">[30%]</span></td>
+                            <td class="p-3 border-r border-gray-400 text-xs">Cumple estrictamente. Audio/imagen nítido, estructurado, cero faltas ortográficas.</td>
+                            <td class="p-3 border-r border-gray-400 text-xs">Buena calidad, pero 1-2 fallos menores (tiempo, 1 falta ortográfica).</td>
+                            <td class="p-3 border-r border-gray-400 text-xs">Parece improvisado. Desorganizado, o contiene varias faltas ortográficas.</td>
+                            <td class="p-3 text-xs text-red-800">Incompleto, ininteligible o total falta de esfuerzo técnico.</td>
+                        </tr>
+                        <tr>
+                            <td class="p-3 border-r-2 border-gray-800"><strong>4. Accesibilidad y exposición</strong> <br><span class="text-xs text-gray-600">[20%]</span></td>
+                            <td class="p-3 border-r border-gray-400 text-xs">Seguridad, sin leer. Proceso fácil y entretenido para público general.</td>
+                            <td class="p-3 border-r border-gray-400 text-xs">Se entiende el proceso, pero leen bastante o ritmo monótono.</td>
+                            <td class="p-3 border-r border-gray-400 text-xs">Leen casi todo el tiempo. Explicación confusa para ajenos al tema.</td>
+                            <td class="p-3 text-xs text-red-800">Exposición incomprensible, sin contacto visual, lectura constante.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- ENLACE AL FORMULARIO DE CORUBRICS (POST-IT) -->
+            <div class="mt-16 flex justify-center md:justify-end md:pr-12 relative z-20">
+                <div class="post-it p-6 w-72 text-center">
+                    <div class="pin"></div>
+                    <p class="font-hand text-2xl text-red-800 font-bold mb-4 mt-2">¡MUY IMPORTANTE!</p>
+                    <p class="font-hand text-xl text-black leading-tight mb-6">
+                        Al terminar las presentaciones, debéis evaluar al resto de agencias aquí:
+                    </p>
+                    <!-- Enlace actualizado al formulario real de Co-Rubrics -->
+                    <a href="https://forms.gle/YQAj1YLa67fyeZrp7" target="_blank" class="inline-block border-2 border-black border-dashed px-4 py-2 font-typewriter font-bold text-sm hover:bg-black hover:text-yellow-300 transition-colors">
+                        ABRIR FORMULARIO OFICIAL
+                    </a>
+                </div>
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="mt-12 py-6 text-center font-typewriter text-xs text-gray-500 relative z-10 border-t border-gray-700 mx-4">
+        <p>LABORATORIO FORENSE CENTRAL © 2026</p>
+        <p>Material desclasificado para fines de instrucción.</p>
+    </footer>
+
+    <!-- JavaScript -->
+    <script>
+        function switchTab(tabId) {
+            const contents = document.querySelectorAll('.tab-content');
+            contents.forEach(content => content.classList.remove('active'));
+
+            const navBtns = document.querySelectorAll('.nav-btn');
+            navBtns.forEach(btn => {
+                btn.classList.remove('active', 'bg-forensic-paper', 'text-forensic-ink');
+                btn.classList.add('bg-[#a39a83]', 'text-gray-800');
+            });
+
+            document.getElementById(`tab-${tabId}`).classList.add('active');
+
+            const activeBtn = document.getElementById(`nav-${tabId}`);
+            activeBtn.classList.remove('bg-[#a39a83]', 'text-gray-800');
+            activeBtn.classList.add('active', 'bg-forensic-paper', 'text-forensic-ink');
+            
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function openEnvelope(element, id) {
+            if(element.classList.contains('opened')) return;
+            element.classList.add('opened');
+            
+            const title = element.querySelector('h3.font-typewriter');
+            const originalText = title.innerHTML;
+            title.innerHTML = '<span class="text-red-800">ROMPUIENDO SELLO...</span>';
+            
+            setTimeout(() => {
+                title.innerHTML = originalText;
+            }, 600);
+        }
+    </script>
+</body>
+</html>
